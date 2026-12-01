@@ -1,0 +1,39 @@
+@nflow_version ">=0.110.0"
+@description "Current Flow editor syntax fixture"
+
+@require ./bundles/embed {
+  root: "."
+  max_size: "2097152"
+  max_total_size: "4194304"
+  max_files: "32"
+}
+@require ./bundles/embed/nexssflow/local_adapters/example_ai as ai {
+  root: "."
+}
+@include ./modules/tool_module.nflow AS tools
+@approval candidate_review {
+  role: "human reviewer"
+  reason: "Review the candidate"
+  expires: 1h
+}
+@llm mercury3 {
+  provider: "inception"
+  model: "mercury-3"
+  base_url: "https://api.example.invalid/v1"
+  api_key_env: "EXAMPLE_API_KEY"
+  timeout: "45s"
+}
+
+@pipeline chat_api(request: !api.MercuryTask)
+  :stream_route="POST /api/chat"
+  thttp.static(files: ["index.html"], index: "index.html", spa: true)
+  -> api.pipeline.mercury_task
+  ? on_error {
+    when error.kind == "Timeout" -> error.reraise
+    else -> {
+      text: "Request failed."
+    }
+    -> io.write_text
+    -> error.reraise
+  }
+@end

@@ -1,4 +1,4 @@
-@nflow_version ">=0.103.0"
+@nflow_version ">=0.110.0"
 @schema ErrorEnvelope {
   xerr Error `json:"xerr" validate:"required"`
   on_error string `json:"on_error" validate:"omitempty,oneof=fail recover"`

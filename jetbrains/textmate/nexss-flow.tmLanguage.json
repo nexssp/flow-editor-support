@@ -57,6 +57,9 @@
       "include": "#pipelineHeader"
     },
     {
+      "include": "#directiveHeaders"
+    },
+    {
       "include": "#directives"
     },
     {
@@ -486,11 +489,75 @@
         }
       ]
     },
+    "directiveHeaders": {
+      "patterns": [
+        {
+          "name": "meta.directive.require.nflow",
+          "match": "(^\\s*)(@)(require)(\\s+)([^\\s{}]+)(?:\\s+(v?[0-9]+\\.[0-9]+\\.[0-9]+))?(?:\\s+([Aa][Ss])\\s+([A-Za-z_][A-Za-z0-9_-]*))?",
+          "captures": {
+            "2": {
+              "name": "punctuation.definition.directive.nflow"
+            },
+            "3": {
+              "name": "keyword.control.directive.nflow"
+            },
+            "5": {
+              "name": "string.unquoted.module.nflow"
+            },
+            "6": {
+              "name": "constant.numeric.version.nflow"
+            },
+            "7": {
+              "name": "keyword.control.nflow"
+            },
+            "8": {
+              "name": "entity.name.namespace.nflow"
+            }
+          }
+        },
+        {
+          "name": "meta.directive.include.nflow",
+          "match": "(^\\s*)(@)(include)(\\s+)(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`|[^\\s{}]+)(?:\\s+([Aa][Ss])\\s+([A-Za-z_][A-Za-z0-9_-]*))?",
+          "captures": {
+            "2": {
+              "name": "punctuation.definition.directive.nflow"
+            },
+            "3": {
+              "name": "keyword.control.directive.nflow"
+            },
+            "5": {
+              "name": "string.unquoted.module.nflow"
+            },
+            "6": {
+              "name": "keyword.control.nflow"
+            },
+            "7": {
+              "name": "entity.name.namespace.nflow"
+            }
+          }
+        },
+        {
+          "name": "meta.directive.named-header.nflow",
+          "match": "(^\\s*)(@)(approval|llm|enum|symbols|profile|pool|macro)(\\s+)([A-Za-z_][A-Za-z0-9_.-]*)",
+          "captures": {
+            "2": {
+              "name": "punctuation.definition.directive.nflow"
+            },
+            "3": {
+              "name": "keyword.control.directive.nflow"
+            },
+            "5": {
+              "name": "entity.name.namespace.nflow"
+            }
+          }
+        }
+      ]
+    },
     "controlKeywords": {
       "patterns": [
         {
           "name": "keyword.control.nflow",
-          "match": "\\b(parallel|race|match|as|let|if|else|each)\\b"
+          "match": "\\b(parallel|race|match|[Aa][Ss]|let|if|else|each|when|on_error)\\b"
         },
         {
           "name": "keyword.control.loop.nflow",
@@ -607,7 +674,7 @@
               "name": "entity.other.attribute-name.modifier.nflow"
             },
             "2": {
-              "name": "string.unquoted.modifier.nflow"
+              "name": "string.modifier.nflow"
             }
           }
         }
@@ -650,6 +717,9 @@
           },
           "patterns": [
             {
+              "include": "#controlKeywords"
+            },
+            {
               "include": "#strings"
             },
             {
@@ -686,6 +756,9 @@
             }
           },
           "patterns": [
+            {
+              "include": "#controlKeywords"
+            },
             {
               "include": "#strings"
             },

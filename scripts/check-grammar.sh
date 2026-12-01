@@ -5,6 +5,7 @@ cd "$ROOT"
 
 npx --yes tree-sitter-cli generate grammar.js
 for file in examples/complete.nflow test/fixtures/current-syntax.nflow \
+  test/fixtures/latest-flow-syntax.nflow \
   test/fixtures/zed-highlight-regression.nflow test/fixtures/syntax-colors.nflow \
   test/fixtures/comment-colors.nflow \
   test/fixtures/template-render-input.nflow test/fixtures/template-render-contexts.nflow \
@@ -48,7 +49,33 @@ for file in examples/complete.nflow test/fixtures/current-syntax.nflow \
       }
     done
   fi
+  if [[ "$file" == "test/fixtures/latest-flow-syntax.nflow" ]]; then
+    for node in include_directive include_path include_as_keyword include_alias directive_block directive_header_directive_name \
+      directive_header_path directive_header_name directive_alias directive_alias_keyword directive_alias_name; do
+      grep -Fq "($node" <<<"$output" || {
+        printf 'Tree-sitter did not recognize latest Flow syntax node %s:\n%s\n' "$node" "$output" >&2
+        exit 1
+      }
+    done
+  fi
   printf 'Tree-sitter accepted %s\n' "$file"
+done
+
+for query in zed/languages/flow/highlights.scm zed-legacy-0.230.2/languages/flow/highlights.scm; do
+  latest_output="$(npx --yes tree-sitter-cli query --grammar-path . "$query" test/fixtures/latest-flow-syntax.nflow 2>&1)" || {
+    printf 'Tree-sitter latest-syntax query failed for %s:\n%s\n' "$query" "$latest_output" >&2
+    exit 1
+  }
+  for capture in 'text: `include`' 'text: `./modules/tool_module.nflow`' 'text: `AS`' \
+    'text: `tools`' 'text: `require`' 'text: `./bundles/embed`' 'text: `candidate_review`' \
+    'text: `llm`' 'text: `mercury3`' 'text: `on_error`' 'text: `when`' 'text: `else`' \
+    ' - string,' ' - namespace,' ' - keyword.control,'; do
+    grep -Fq "$capture" <<<"$latest_output" || {
+      printf 'Expected latest Flow capture %s is missing from %s:\n%s\n' "$capture" "$query" "$latest_output" >&2
+      exit 1
+    }
+  done
+  printf 'Tree-sitter latest Flow directive, alias, and error-handler captures are correct in %s\n' "$query"
 done
 
 for query in zed/languages/flow/highlights.scm zed-legacy-0.230.2/languages/flow/highlights.scm; do

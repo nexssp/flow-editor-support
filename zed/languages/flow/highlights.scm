@@ -1,6 +1,8 @@
 (comment) @comment
 (hash_comment) @comment
 (identifier) @variable
+((identifier) @keyword.control
+  (#match? @keyword.control "^(on_error|when|else)$"))
 (pipeline_header
   "@" @keyword.control
   "pipeline" @keyword.control
@@ -51,6 +53,21 @@
 (directive_block
   "@" @keyword.control
   (directive_name) @keyword.control)
+(directive_block
+  "@" @keyword.control
+  (directive_header_directive_name) @keyword.control)
+(include_directive
+  "@" @keyword.control
+  "include" @keyword.control
+  (include_path) @string)
+(include_directive (include_as_keyword) @keyword.control)
+(include_directive (include_alias) @namespace)
+(directive_header_path) @string
+(directive_header_version) @number
+(directive_header_string) @string
+(directive_alias_keyword) @keyword.control
+(directive_alias_name) @namespace
+(directive_header_name) @namespace
 
 (parallel_block "parallel" @keyword.control)
 (race_block "race" @keyword.control)
