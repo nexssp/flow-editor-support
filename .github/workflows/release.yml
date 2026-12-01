@@ -38,6 +38,7 @@ jobs:
           node --check fmt/cli.js
           node --check lsp/nflow-lsp.js
           node --check vscode/extension.js
+          node --check scripts/publish-release.js
       - name: Compile-check current and legacy Zed wrappers
         run: |
           cargo check --manifest-path zed/Cargo.toml
@@ -56,16 +57,16 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Download validated release assets
         uses: actions/download-artifact@v4
         with:
           name: nexss-flow-editor-artifacts
           path: dist
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-release.js dist
 
 # Marketplace publishing is intentionally not part of this workflow yet.
 # Add a separate marketplace workflow later when marketplace credentials and

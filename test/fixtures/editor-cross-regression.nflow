@@ -1,0 +1,51 @@
+@description "Cross-editor regression: include aliases, enums, schema tags, macros, typed pipelines, nested projections, and assertions"
+@include ./modules/common/common.nflow AS common
+
+@const RELEASE_LABEL = "feature-examples"
+@symbols labels {
+  ready: "ready"
+}
+
+@enum Stage {
+  ready = "ready",
+  queued = "queued",
+}
+
+@macro with_label(key: Identifier, label: String) {
+  { ..., $key: $label }
+}
+
+@schema Request {
+  Name! string `json:"name" default:"Ada" validate:"required"`
+  Count int `json:"count" default:"3" validate:"gte=1"`
+  Stage Stage `json:"stage" default:"Stage.ready"`
+}
+@schema Summary {
+  Name string `json:"name"`
+  Count int `json:"count"`
+  Stage Stage `json:"stage"`
+  Doubled int `json:"doubled"`
+  Origin string `json:"origin"`
+}
+
+@func common.math.double(value int) int = value * 2
+
+@pipeline summarize(request: !Request): !Summary
+  {
+    name: request.name,
+    count: request.count,
+    stage: Stage.queued,
+    nested: {
+      doubled: common.math.double(request.count),
+    },
+    origin: common.labels.source,
+  }
+  -> common.pipeline.annotate
+@end
+
+@assert: result.defaulted.name == "Ada" && result.defaulted.count == 3
+@assert: result.defaulted.stage == "queued" && result.defaulted.doubled == 6
+parallel {
+  defaulted: ({} -> pipeline.summarize),
+  named: pipeline.summarize(name: "Grace", count: 4, stage: Stage.queued),
+}

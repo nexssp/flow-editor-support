@@ -5,10 +5,12 @@ cd "$ROOT"
 
 npx --yes tree-sitter-cli generate grammar.js
 for file in examples/complete.nflow test/fixtures/current-syntax.nflow \
+  test/fixtures/latest-flow-syntax.nflow \
   test/fixtures/zed-highlight-regression.nflow test/fixtures/syntax-colors.nflow \
   test/fixtures/comment-colors.nflow \
   test/fixtures/template-render-input.nflow test/fixtures/template-render-contexts.nflow \
-  test/fixtures/python-inline.nflow test/fixtures/embedded-languages.nflow; do
+  test/fixtures/python-inline.nflow test/fixtures/embedded-languages.nflow \
+  test/fixtures/editor-cross-regression.nflow; do
   output="$(npx --yes tree-sitter-cli parse --grammar-path . "$file" 2>&1)" || {
     printf '%s\n' "$output" >&2
     exit 1
@@ -48,7 +50,43 @@ for file in examples/complete.nflow test/fixtures/current-syntax.nflow \
       }
     done
   fi
+  if [[ "$file" == "test/fixtures/latest-flow-syntax.nflow" ]]; then
+    for node in include_directive include_path include_as_keyword include_alias directive_block directive_header_directive_name \
+      directive_header_path directive_header_name directive_alias directive_alias_keyword directive_alias_name; do
+      grep -Fq "($node" <<<"$output" || {
+        printf 'Tree-sitter did not recognize latest Flow syntax node %s:\n%s\n' "$node" "$output" >&2
+        exit 1
+      }
+    done
+  fi
+  if [[ "$file" == "test/fixtures/editor-cross-regression.nflow" ]]; then
+    for node in include_directive include_path include_alias enum_declaration enum_member_name \
+      macro_declaration macro_placeholder schema_declaration pipeline_header \
+      function_declaration function_call function_call_name argument_list qualified_identifier; do
+      grep -Fq "($node" <<<"$output" || {
+        printf 'Tree-sitter did not recognize cross-editor regression node %s:\n%s\n' "$node" "$output" >&2
+        exit 1
+      }
+    done
+  fi
   printf 'Tree-sitter accepted %s\n' "$file"
+done
+
+for query in zed/languages/flow/highlights.scm zed-legacy-0.230.2/languages/flow/highlights.scm; do
+  latest_output="$(npx --yes tree-sitter-cli query --grammar-path . "$query" test/fixtures/latest-flow-syntax.nflow 2>&1)" || {
+    printf 'Tree-sitter latest-syntax query failed for %s:\n%s\n' "$query" "$latest_output" >&2
+    exit 1
+  }
+  for capture in 'text: `include`' 'text: `./modules/tool_module.nflow`' 'text: `AS`' \
+    'text: `tools`' 'text: `require`' 'text: `./bundles/embed`' 'text: `candidate_review`' \
+    'text: `llm`' 'text: `mercury3`' 'text: `on_error`' 'text: `when`' 'text: `else`' \
+    ' - string,' ' - namespace,' ' - keyword.control,'; do
+    grep -Fq "$capture" <<<"$latest_output" || {
+      printf 'Expected latest Flow capture %s is missing from %s:\n%s\n' "$capture" "$query" "$latest_output" >&2
+      exit 1
+    }
+  done
+  printf 'Tree-sitter latest Flow directive, alias, and error-handler captures are correct in %s\n' "$query"
 done
 
 for query in zed/languages/flow/highlights.scm zed-legacy-0.230.2/languages/flow/highlights.scm; do
@@ -57,7 +95,7 @@ for query in zed/languages/flow/highlights.scm zed-legacy-0.230.2/languages/flow
     exit 1
   }
   for capture in ' - property.builtin,' 'text: `xerr`' 'text: `on_error`' 'text: `input`' 'text: `result`' \
-    ' - attribute,' 'text: `default`' 'text: `validation`' ' - namespace,' 'text: `runtime`' \
+    ' - attribute,' 'text: `default`' 'text: `validation`' \
     'text: `pipeline`' ' - keyword.control,' 'text: `end`' 'text: `on_timeout`' \
     ' - function,' ' - punctuation.delimiter,' ' - variable.parameter,' 'text: `order_req`' \
     ' - type,' 'text: `TypedRequest`' 'text: `TypedResponse`' 'text: `retry`' 'text: `timeout`'; do
@@ -66,10 +104,11 @@ for query in zed/languages/flow/highlights.scm zed-legacy-0.230.2/languages/flow
       exit 1
     }
   done
-  pipeline_name_functions="$(grep -F ' - function,' <<<"$color_output" | grep -F 'text: `on_timeout`' | wc -l)"
-  if [[ "$pipeline_name_functions" -ne 2 ]]; then
-    printf 'Expected declaration and reference to share the pipeline-name function capture in %s, found %s:\n%s\n' \
-      "$query" "$pipeline_name_functions" "$color_output" >&2
+  pipeline_declaration_functions="$(grep -F ' - function,' <<<"$color_output" | grep -F 'text: `on_timeout`' | wc -l)"
+  pipeline_reference_functions="$(grep -F ' - function,' <<<"$color_output" | grep -F 'text: `pipeline.on_timeout`' | wc -l)"
+  if [[ "$pipeline_declaration_functions" -ne 1 || "$pipeline_reference_functions" -ne 1 ]]; then
+    printf 'Expected separate pipeline declaration and qualified action function captures in %s:\n%s\n' \
+      "$query" "$color_output" >&2
     exit 1
   fi
   printf 'Tree-sitter schema, pipeline, namespace, and modifier captures are correct in %s\n' "$query"
@@ -249,4 +288,30 @@ for query in zed/languages/flow/highlights.scm zed-legacy-0.230.2/languages/flow
     exit 1
   fi
   printf 'Zed variable, keyword, field, and function captures are correct in %s\n' "$query"
+done
+
+for query in zed/languages/flow/highlights.scm zed-legacy-0.230.2/languages/flow/highlights.scm; do
+  output="$(npx --yes tree-sitter-cli query --grammar-path . "$query" test/fixtures/editor-cross-regression.nflow 2>&1)" || {
+    printf 'Tree-sitter cross-editor regression query failed for %s:\n%s\n' "$query" "$output" >&2
+    exit 1
+  }
+  call_count="$(grep -F ' - function,' <<<"$output" | grep -F 'text: `common.math.double`' | wc -l)"
+  if [[ "$call_count" -ne 2 ]]; then
+    printf 'Expected @func declaration and nested call to be functions in %s, found %s:\n%s\n' \
+      "$query" "$call_count" "$output" >&2
+    exit 1
+  fi
+  for capture in ' - function,' 'text: `common.pipeline.annotate`' \
+    ' - variable.member,' 'text: `common.labels.source`' 'text: `request.name`' 'text: `Stage.queued`'; do
+    grep -Fq "$capture" <<<"$output" || {
+      printf 'Expected cross-editor capture %s is missing from %s:\n%s\n' "$capture" "$query" "$output" >&2
+      exit 1
+    }
+  done
+  if grep -E ' - function, .*text: `(common\.labels\.source|request\.name|Stage\.queued)`' <<<"$output" || \
+     grep -E ' - variable\.member, .*text: `common\.pipeline\.annotate`' <<<"$output"; then
+    printf 'A data path or pipeline action has the wrong function/member capture in %s:\n%s\n' "$query" "$output" >&2
+    exit 1
+  fi
+  printf 'Zed function-call, pipeline-action, and data-member captures are correct in %s\n' "$query"
 done

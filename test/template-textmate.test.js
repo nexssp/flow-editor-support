@@ -7,6 +7,7 @@ const textmate = require('vscode-textmate');
 const oniguruma = require('vscode-oniguruma');
 const ROOT = path.resolve(__dirname, '..');
 const INPUT_FIXTURE = path.join(ROOT, 'test/fixtures/template-render-input.nflow');
+const CROSS_EDITOR_FIXTURE = path.join(ROOT, 'test/fixtures/editor-cross-regression.nflow');
 const grammarPaths = {
   'VS Code': path.join(ROOT, 'vscode/syntaxes/flow.tmLanguage.json'),
   JetBrains: path.join(ROOT, 'jetbrains/textmate/nexss-flow.tmLanguage.json'),
@@ -184,6 +185,34 @@ for (const editor of Object.keys(grammarPaths)) {
     }
   });
 
+  test(`${editor}: current NFlow includes, enums, macros, and nested pipeline projections have distinct scopes`, () => {
+    const source = fs.readFileSync(CROSS_EDITOR_FIXTURE, 'utf8');
+    const tokens = tokenize(source, grammars[editor]);
+    assertScope(tokens, source, 'include', 'keyword.control.directive.nflow', 1);
+    assertScope(tokens, source, './modules/common/common.nflow', 'string.unquoted.module.nflow');
+    assertScope(tokens, source, 'AS', 'keyword.control.nflow');
+    const includeAlias = tokenAt(tokens, source.indexOf('AS common') + 'AS '.length);
+    assert.ok(includeAlias.scopes.includes('entity.name.namespace.nflow'),
+      `include alias has scopes ${includeAlias.scopes.join(' ')}; expected namespace`);
+    assertScope(tokens, source, 'enum', 'keyword.control.directive.nflow', 1);
+    assertScope(tokens, source, 'Stage', 'entity.name.type.enum.nflow');
+    assertScope(tokens, source, 'queued', 'constant.other.enum-member.nflow');
+    assertScope(tokens, source, 'macro', 'keyword.control.directive.nflow', 1);
+    assertScope(tokens, source, 'with_label', 'entity.name.function.macro.nflow');
+    assertScope(tokens, source, 'key', 'variable.parameter.nflow');
+    assertScope(tokens, source, '$key', 'variable.other.macro-placeholder.nflow');
+    assertScope(tokens, source, '$label', 'variable.other.macro-placeholder.nflow');
+    assertScope(tokens, source, 'request.name', 'variable.other.member.nflow');
+    assertScope(tokens, source, 'Stage.queued', 'variable.other.member.nflow');
+    assertScope(tokens, source, 'common.math.double', 'entity.name.function.nflow', 1);
+    assertScope(tokens, source, 'annotate', 'entity.name.function.pipeline.nflow');
+    assertScope(tokens, source, 'origin', 'entity.other.attribute-name.field.nflow', 1);
+    assertScope(tokens, source, 'name', 'entity.other.attribute-name.field.nflow', 2);
+    assert.ok(!tokenFor(tokens, source, 'request.name').scopes.includes('entity.name.function.nflow'));
+    assert.ok(!tokenFor(tokens, source, 'Stage.queued').scopes.includes('entity.name.function.nflow'));
+    assertThemeScope(tokens, source, '"Ada"', 'string.quoted');
+  });
+
   test(`${editor}: schema fields/tags, typed pipeline signatures, qualified names, and modifiers have distinct scopes`, () => {
     const source = fs.readFileSync(path.join(ROOT, 'test/fixtures/syntax-colors.nflow'), 'utf8');
     const tokens = tokenize(source, grammars[editor]);
@@ -208,6 +237,28 @@ for (const editor of Object.keys(grammarPaths)) {
     assertScope(tokens, source, 'fail', 'entity.name.function.nflow', 2);
     assertScope(tokens, source, 'retry', 'entity.other.attribute-name.modifier.nflow');
     assertScope(tokens, source, 'retry', 'entity.other.attribute-name.modifier.nflow', 1);
+  });
+
+  test(`${editor}: latest directive headers, include aliases, and on_error clauses have distinct scopes`, () => {
+    const source = fs.readFileSync(path.join(ROOT, 'test/fixtures/latest-flow-syntax.nflow'), 'utf8');
+    const tokens = tokenize(source, grammars[editor]);
+    assertScope(tokens, source, 'require', 'keyword.control.directive.nflow');
+    assertScope(tokens, source, './bundles/embed', 'string.unquoted.module.nflow');
+    assertScope(tokens, source, 'as', 'keyword.control.nflow');
+    assertScope(tokens, source, 'ai', 'entity.name.namespace.nflow', 1);
+    assertScope(tokens, source, 'include', 'keyword.control.directive.nflow');
+    assertScope(tokens, source, './modules/tool_module.nflow', 'string.unquoted.module.nflow');
+    assertScope(tokens, source, 'AS', 'keyword.control.nflow');
+    assertScope(tokens, source, 'tools', 'entity.name.namespace.nflow');
+    assertScope(tokens, source, 'approval', 'keyword.control.directive.nflow');
+    assertScope(tokens, source, 'candidate_review', 'entity.name.namespace.nflow');
+    assertScope(tokens, source, 'llm', 'keyword.control.directive.nflow');
+    assertScope(tokens, source, 'mercury3', 'entity.name.namespace.nflow');
+    assertScope(tokens, source, 'stream_route', 'entity.other.attribute-name.modifier.nflow');
+    assertScope(tokens, source, 'POST /api/chat', 'string.modifier.nflow');
+    assertScope(tokens, source, 'on_error', 'keyword.control.nflow');
+    assertScope(tokens, source, 'when', 'keyword.control.nflow');
+    assertScope(tokens, source, 'else', 'keyword.control.nflow');
   });
 
   test(`${editor}: whole-line hash/slash comments are comments but inline selectors remain code`, () => {

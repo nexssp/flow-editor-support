@@ -1,6 +1,8 @@
 (comment) @comment
 (hash_comment) @comment
 (identifier) @variable
+((identifier) @keyword.control
+  (#match? @keyword.control "^(on_error|when|else)$"))
 (pipeline_header
   "@" @keyword.control
   "pipeline" @keyword.control
@@ -21,10 +23,26 @@
   (schema_tag_key_name) @attribute
   ":" @punctuation.delimiter)
 (schema_tag_value) @string
-(qualified_identifier
-  (identifier) @namespace
-  "." @punctuation.delimiter
-  (identifier) @function)
+(enum_declaration
+  "@" @punctuation.special
+  "enum" @keyword.control
+  (enum_name) @type)
+(enum_member_name) @constant
+(macro_declaration
+  "@" @punctuation.special
+  "macro" @keyword.control
+  (macro_name) @function)
+(macro_parameter_name) @variable.parameter
+(macro_parameter_type) @type
+(macro_placeholder) @variable.parameter
+(atom
+  (identifier_reference
+    (qualified_identifier) @variable.member)
+  (#not-match? @variable.member "(^|\\.)pipeline\\."))
+((atom
+   (identifier_reference
+     (qualified_identifier) @function))
+  (#match? @function "(^|\\.)pipeline\\.[A-Za-z_][A-Za-z0-9_-]*$"))
 (path_reference) @variable.member
 (input_rooted_spread) @operator
 (spread_operator) @operator
@@ -51,6 +69,21 @@
 (directive_block
   "@" @keyword.control
   (directive_name) @keyword.control)
+(directive_block
+  "@" @keyword.control
+  (directive_header_directive_name) @keyword.control)
+(include_directive
+  "@" @keyword.control
+  "include" @keyword.control
+  (include_path) @string)
+(include_directive (include_as_keyword) @keyword.control)
+(include_directive (include_alias) @namespace)
+(directive_header_path) @string
+(directive_header_version) @number
+(directive_header_string) @string
+(directive_alias_keyword) @keyword.control
+(directive_alias_name) @namespace
+(directive_header_name) @namespace
 
 (parallel_block "parallel" @keyword.control)
 (race_block "race" @keyword.control)

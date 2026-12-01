@@ -57,16 +57,28 @@
       "include": "#pipelineHeader"
     },
     {
+      "include": "#enumDeclaration"
+    },
+    {
+      "include": "#macroDeclaration"
+    },
+    {
+      "include": "#directiveHeaders"
+    },
+    {
       "include": "#directives"
+    },
+    {
+      "include": "#macroPlaceholders"
     },
     {
       "include": "#controlKeywords"
     },
     {
-      "include": "#qualifiedNames"
+      "include": "#arguments"
     },
     {
-      "include": "#arguments"
+      "include": "#qualifiedNames"
     },
     {
       "include": "#projection"
@@ -486,11 +498,75 @@
         }
       ]
     },
+    "directiveHeaders": {
+      "patterns": [
+        {
+          "name": "meta.directive.require.nflow",
+          "match": "(^\\s*)(@)(require)(\\s+)([^\\s{}]+)(?:\\s+(v?[0-9]+\\.[0-9]+\\.[0-9]+))?(?:\\s+([Aa][Ss])\\s+([A-Za-z_][A-Za-z0-9_-]*))?",
+          "captures": {
+            "2": {
+              "name": "punctuation.definition.directive.nflow"
+            },
+            "3": {
+              "name": "keyword.control.directive.nflow"
+            },
+            "5": {
+              "name": "string.unquoted.module.nflow"
+            },
+            "6": {
+              "name": "constant.numeric.version.nflow"
+            },
+            "7": {
+              "name": "keyword.control.nflow"
+            },
+            "8": {
+              "name": "entity.name.namespace.nflow"
+            }
+          }
+        },
+        {
+          "name": "meta.directive.include.nflow",
+          "match": "(^\\s*)(@)(include)(\\s+)(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|`(?:[^`\\\\]|\\\\.)*`|[^\\s{}]+)(?:\\s+([Aa][Ss])\\s+([A-Za-z_][A-Za-z0-9_-]*))?",
+          "captures": {
+            "2": {
+              "name": "punctuation.definition.directive.nflow"
+            },
+            "3": {
+              "name": "keyword.control.directive.nflow"
+            },
+            "5": {
+              "name": "string.unquoted.module.nflow"
+            },
+            "6": {
+              "name": "keyword.control.nflow"
+            },
+            "7": {
+              "name": "entity.name.namespace.nflow"
+            }
+          }
+        },
+        {
+          "name": "meta.directive.named-header.nflow",
+          "match": "(^\\s*)(@)(approval|llm|enum|symbols|profile|pool|macro)(\\s+)([A-Za-z_][A-Za-z0-9_.-]*)",
+          "captures": {
+            "2": {
+              "name": "punctuation.definition.directive.nflow"
+            },
+            "3": {
+              "name": "keyword.control.directive.nflow"
+            },
+            "5": {
+              "name": "entity.name.namespace.nflow"
+            }
+          }
+        }
+      ]
+    },
     "controlKeywords": {
       "patterns": [
         {
           "name": "keyword.control.nflow",
-          "match": "\\b(parallel|race|match|as|let|if|else|each)\\b"
+          "match": "\\b(parallel|race|match|[Aa][Ss]|let|if|else|each|when|on_error)\\b"
         },
         {
           "name": "keyword.control.loop.nflow",
@@ -558,34 +634,7 @@
     "atoms": {
       "patterns": [
         {
-          "name": "meta.qualified-name.pipeline.nflow",
-          "match": "\\b(pipeline)(\\.)([A-Za-z_][A-Za-z0-9_-]*)",
-          "captures": {
-            "1": {
-              "name": "entity.name.namespace.nflow"
-            },
-            "2": {
-              "name": "punctuation.accessor.nflow"
-            },
-            "3": {
-              "name": "entity.name.function.pipeline.nflow"
-            }
-          }
-        },
-        {
-          "name": "meta.qualified-name.nflow",
-          "match": "\\b([A-Za-z_][A-Za-z0-9_-]*)(\\.)([A-Za-z_][A-Za-z0-9_-]*)",
-          "captures": {
-            "1": {
-              "name": "entity.name.namespace.nflow"
-            },
-            "2": {
-              "name": "punctuation.accessor.nflow"
-            },
-            "3": {
-              "name": "entity.name.function.nflow"
-            }
-          }
+          "include": "#qualifiedNames"
         },
         {
           "name": "variable.other.member.nflow",
@@ -593,7 +642,7 @@
         },
         {
           "name": "entity.name.function.nflow",
-          "match": "(?<![A-Za-z0-9_./-])(?!\\.\\.\\.)[A-Za-z_\\.][A-Za-z0-9_\\.\\/-]*(?=(?:\\s|:|@|#|~|\\)|\\}|\\]|&|\\?|,|$))"
+          "match": "(?<![A-Za-z0-9_./-])(?!\\.\\.\\.)[A-Za-z_][A-Za-z0-9_\\/-]*(?=(?:\\s|:|@|#|~|\\)|\\}|\\]|&|\\?|,|$))"
         }
       ]
     },
@@ -607,7 +656,7 @@
               "name": "entity.other.attribute-name.modifier.nflow"
             },
             "2": {
-              "name": "string.unquoted.modifier.nflow"
+              "name": "string.modifier.nflow"
             }
           }
         }
@@ -633,7 +682,61 @@
       "patterns": [
         {
           "name": "meta.argument-list.nflow",
-          "begin": "\\b([A-Za-z_][A-Za-z0-9_.]*)(\\s*)(\\()",
+          "begin": "\\b([A-Za-z_][A-Za-z0-9_-]*)(\\.)([A-Za-z_][A-Za-z0-9_-]*)(?!\\.[A-Za-z_])(\\s*)(\\()",
+          "end": "\\)",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.name.namespace.nflow"
+            },
+            "2": {
+              "name": "punctuation.accessor.nflow"
+            },
+            "3": {
+              "name": "entity.name.function.nflow"
+            },
+            "5": {
+              "name": "punctuation.section.argument.begin.nflow"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.argument.end.nflow"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#controlKeywords"
+            },
+            {
+              "include": "#arguments"
+            },
+            {
+              "include": "#projection"
+            },
+            {
+              "include": "#macroPlaceholders"
+            },
+            {
+              "include": "#strings"
+            },
+            {
+              "include": "#numbers"
+            },
+            {
+              "name": "entity.other.attribute-name.field.nflow",
+              "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\s*(?=:)"
+            },
+            {
+              "include": "#atoms"
+            },
+            {
+              "include": "#operators"
+            }
+          ]
+        },
+        {
+          "name": "meta.argument-list.nflow",
+          "begin": "\\b([A-Za-z_][A-Za-z0-9_-]*(?:\\.[A-Za-z_][A-Za-z0-9_-]*){2,})(\\s*)(\\()",
           "end": "\\)",
           "beginCaptures": {
             "1": {
@@ -649,6 +752,66 @@
             }
           },
           "patterns": [
+            {
+              "include": "#controlKeywords"
+            },
+            {
+              "include": "#arguments"
+            },
+            {
+              "include": "#projection"
+            },
+            {
+              "include": "#macroPlaceholders"
+            },
+            {
+              "include": "#strings"
+            },
+            {
+              "include": "#numbers"
+            },
+            {
+              "name": "entity.other.attribute-name.field.nflow",
+              "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\s*(?=:)"
+            },
+            {
+              "include": "#atoms"
+            },
+            {
+              "include": "#operators"
+            }
+          ]
+        },
+        {
+          "name": "meta.argument-list.nflow",
+          "begin": "\\b([A-Za-z_][A-Za-z0-9_-]*)(\\s*)(\\()",
+          "end": "\\)",
+          "beginCaptures": {
+            "1": {
+              "name": "entity.name.function.nflow"
+            },
+            "3": {
+              "name": "punctuation.section.argument.begin.nflow"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.argument.end.nflow"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#controlKeywords"
+            },
+            {
+              "include": "#arguments"
+            },
+            {
+              "include": "#projection"
+            },
+            {
+              "include": "#macroPlaceholders"
+            },
             {
               "include": "#strings"
             },
@@ -686,6 +849,21 @@
             }
           },
           "patterns": [
+            {
+              "include": "#controlKeywords"
+            },
+            {
+              "include": "#comments"
+            },
+            {
+              "include": "#arguments"
+            },
+            {
+              "include": "#projection"
+            },
+            {
+              "include": "#macroPlaceholders"
+            },
             {
               "include": "#strings"
             },
@@ -1492,7 +1670,7 @@
       "patterns": [
         {
           "name": "meta.qualified-name.pipeline.nflow",
-          "match": "\\b(pipeline)(\\.)([A-Za-z_][A-Za-z0-9_-]*)",
+          "match": "\\b(?:([A-Za-z_][A-Za-z0-9_-]*)(\\.))?(pipeline)(\\.)([A-Za-z_][A-Za-z0-9_-]*)(?![A-Za-z0-9_.-])",
           "captures": {
             "1": {
               "name": "entity.name.namespace.nflow"
@@ -1501,24 +1679,19 @@
               "name": "punctuation.accessor.nflow"
             },
             "3": {
+              "name": "entity.name.namespace.nflow"
+            },
+            "4": {
+              "name": "punctuation.accessor.nflow"
+            },
+            "5": {
               "name": "entity.name.function.pipeline.nflow"
             }
           }
         },
         {
-          "name": "meta.qualified-name.nflow",
-          "match": "\\b([A-Za-z_][A-Za-z0-9_-]*)(\\.)([A-Za-z_][A-Za-z0-9_-]*)",
-          "captures": {
-            "1": {
-              "name": "entity.name.namespace.nflow"
-            },
-            "2": {
-              "name": "punctuation.accessor.nflow"
-            },
-            "3": {
-              "name": "entity.name.function.nflow"
-            }
-          }
+          "name": "variable.other.member.nflow",
+          "match": "\\b[A-Za-z_][A-Za-z0-9_-]*(?:\\.[A-Za-z_][A-Za-z0-9_-]*)+(?![A-Za-z0-9_.-])"
         }
       ]
     },
@@ -1569,6 +1742,104 @@
           "name": "storage.type.nflow"
         }
       }
+    },
+    "enumDeclaration": {
+      "name": "meta.enum.declaration.nflow",
+      "begin": "(^\\s*)(@)(enum)(\\s+)([A-Za-z_][A-Za-z0-9_-]*)(\\s*)(\\{)",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.definition.directive.nflow"
+        },
+        "3": {
+          "name": "keyword.control.directive.nflow"
+        },
+        "5": {
+          "name": "entity.name.type.enum.nflow"
+        },
+        "7": {
+          "name": "punctuation.section.block.begin.nflow"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.nflow"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "name": "constant.other.enum-member.nflow",
+          "match": "\\b([A-Za-z_][A-Za-z0-9_-]*)(?=\\s*(?:=|,|\\}))"
+        },
+        {
+          "include": "#operators"
+        }
+      ]
+    },
+    "macroDeclaration": {
+      "name": "meta.macro.declaration.nflow",
+      "begin": "(^\\s*)(@)(macro)\\b",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.definition.directive.nflow"
+        },
+        "3": {
+          "name": "keyword.control.directive.nflow"
+        }
+      },
+      "end": "$",
+      "patterns": [
+        {
+          "name": "entity.name.function.macro.nflow",
+          "match": "\\b([A-Za-z_][A-Za-z0-9_-]*)(?=\\s*\\()"
+        },
+        {
+          "name": "variable.parameter.nflow",
+          "match": "\\b([A-Za-z_][A-Za-z0-9_-]*)(?=\\s*:)"
+        },
+        {
+          "match": "(:)(\\s*)([A-Za-z_][A-Za-z0-9_.-]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.key-value.nflow"
+            },
+            "3": {
+              "name": "storage.type.nflow"
+            }
+          }
+        },
+        {
+          "name": "punctuation.section.parameters.begin.nflow",
+          "match": "\\("
+        },
+        {
+          "name": "punctuation.section.parameters.end.nflow",
+          "match": "\\)"
+        },
+        {
+          "include": "#strings"
+        },
+        {
+          "include": "#operators"
+        }
+      ]
+    },
+    "macroPlaceholders": {
+      "patterns": [
+        {
+          "name": "variable.other.macro-placeholder.nflow",
+          "match": "\\$[A-Za-z_][A-Za-z0-9_]*"
+        }
+      ]
     }
   }
 }
